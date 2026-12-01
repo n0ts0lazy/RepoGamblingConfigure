@@ -1,0 +1,12 @@
+{
+  "name": "RepoGamblingConfigure",
+  "version_number": "0.1.0",
+  "website_url": "",
+  "description": "Quality-of-life upgrade pool and Shop secret extension for REPOGambling 1.7.1.",
+  "dependencies": [
+    "DirtyGames-REPOGambling-1.7.1",
+    "Zehs-REPOLib-4.2.0",
+    "nickklmao-MenuLib-2.5.4",
+    "nickklmao-REPOConfig-1.2.6"
+  ]
+}
