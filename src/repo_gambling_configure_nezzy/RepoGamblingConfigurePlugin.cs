@@ -1,12 +1,13 @@
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using UnityEngine;
 
 namespace repo_gambling_configure_nezzy;
 
-[BepInPlugin("nezzy.RepoGamblingConfigure", "REPO Gambling Configure", "0.2.0")]
-[BepInDependency("DirtyGames.REPOGambling")]
+[BepInPlugin("nezzy.RepoGamblingConfigureRC", "REPO Gambling Configure", "0.3.0")]
+[BepInDependency("DirtyGames.REPOGambling", "1.8.0")]
 [BepInDependency("nickklmao.menulib")]
 [BepInDependency("nickklmao.repoconfig")]
 [BepInDependency("REPOLib")]
@@ -30,6 +31,11 @@ public class RepoGamblingConfigurePlugin : BaseUnityPlugin
 	private void Start()
 	{
 		UpgradeDropConfig.Bind(Config);
+		MonsterVoiceConfig.Bind(Config);
+		MysteryShopRewardConfig.Bind(Config);
+		LevelConfig.Initialize(Config);
+		var gambling = (REPOGambling.REPOGambling)Chainloader.PluginInfos["DirtyGames.REPOGambling"].Instance;
+		MysteryPrizePatch.RegisterOutcomes(gambling.prizeEntries);
 		UpgradeDropRollTranspiler.LogPatchCounts();
 	}
 }

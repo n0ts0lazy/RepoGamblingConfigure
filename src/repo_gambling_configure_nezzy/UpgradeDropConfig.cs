@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BepInEx;
 using BepInEx.Configuration;
 using REPOLib.Modules;
 using UnityEngine;
@@ -95,15 +94,39 @@ internal static class UpgradeDropConfig
 
 	private static ConfigEntry<bool> trySpawnShopSecret = null;
 
+	private static ConfigEntry<float> shopSecretSpawnChance = null;
+
+	private static ConfigEntry<bool> scaleWheelPrice = null;
+
+	private static ConfigEntry<int> wheelPriceMultiplier = null;
+
+	private static ConfigEntry<bool> includeMysteryDeath = null;
+
+	private static ConfigEntry<bool> includeMysteryMonster = null;
+
+	private static ConfigEntry<bool> useFullMysteryShopPool = null;
+
 	private static ConfigEntry<bool> extendedLogging = null;
 
-	internal static bool RemovePlayerCountRepeat => removePlayerCountRepeat.Value;
+	internal static ConfigEntry<bool> RemovePlayerCountRepeat => removePlayerCountRepeat;
 
-	internal static bool RemoveRangeAtTen => removeRangeAtTen.Value;
+	internal static ConfigEntry<bool> RemoveRangeAtTen => removeRangeAtTen;
 
-	internal static bool TrySpawnShopSecret => trySpawnShopSecret.Value;
+	internal static ConfigEntry<bool> TrySpawnShopSecret => trySpawnShopSecret;
 
-	internal static bool ExtendedLogging => extendedLogging?.Value ?? false;
+	internal static ConfigEntry<float> ShopSecretSpawnChance => shopSecretSpawnChance;
+
+	internal static ConfigEntry<bool> ScaleWheelPrice => scaleWheelPrice;
+
+	internal static ConfigEntry<int> WheelPriceMultiplier => wheelPriceMultiplier;
+
+	internal static ConfigEntry<bool> IncludeMysteryDeath => includeMysteryDeath;
+
+	internal static ConfigEntry<bool> IncludeMysteryMonster => includeMysteryMonster;
+
+	internal static ConfigEntry<bool> UseFullMysteryShopPool => useFullMysteryShopPool;
+
+	internal static ConfigEntry<bool> ExtendedLogging => extendedLogging;
 
 	internal static void BindLogging(ConfigFile config)
 	{
@@ -130,7 +153,19 @@ internal static class UpgradeDropConfig
 		}
 		config.Remove(val);
 		removeRangeAtTen = config.Bind<bool>("QOL", "Replace Range At Max Range Upgrade", flag, "Remove Grab Range when the player has more than 9 levels.");
-		trySpawnShopSecret = config.Bind<bool>("QOL", "Try To Spawn Shop Secret (Host Controlled)", true, "Try to add a second Shop dead-end for the original secret-room pool. The host controls this setting.");
+		trySpawnShopSecret = config.Bind<bool>("QOL", "Try To Spawn Shop Secret (Host Controlled)", true, "Allow a second Shop dead end from the original room pool. The host controls this setting.");
+		shopSecretSpawnChance = config.Bind("QOL", "Shop Secret Spawn Chance (Host Controlled)", 1f,
+			new ConfigDescription("Chance to add a second dead end on a Shop visit.", new AcceptableValueRange<float>(0f, 1f)));
+		scaleWheelPrice = config.Bind("QOL", "Scale Wheel Price (Host Controlled)", false,
+			"Scale spin costs, cash prizes, and the extra Lose penalty by run level times the multiplier. OFF uses the base mod's amounts.");
+		wheelPriceMultiplier = config.Bind("QOL", "Wheel Price Multiplier (Host Controlled)", 1,
+			new ConfigDescription("Whole-number multiplier for spin costs, cash prizes, and the extra Lose penalty.", new AcceptableValueRange<int>(1, 30)));
+		includeMysteryDeath = config.Bind("QOL", "Include Death in Mystery Prize", true,
+			"Give Mystery Prize a 25% chance of death when enabled. In multiplayer, the host controls this setting.");
+		includeMysteryMonster = config.Bind("QOL", "Include Random Monster in Mystery Prize", true,
+			"Allow Mystery Prize to spawn a random monster. OFF replaces it with grenades. In multiplayer, the host controls this setting.");
+		useFullMysteryShopPool = config.Bind("QOL", "Use Full Mystery Shop Pool (Host Controlled)", false,
+			"Let Mystery Free Shop Item draw from the purchasable catalog, including items not stocked in the current Shop. Applies on the next level load.");
 		foreach (PlayerUpgrade upgrade in RegisteredUpgrades.PlayerUpgrades)
 		{
 			string key = "REPOLib." + upgrade.UpgradeId;
@@ -175,7 +210,12 @@ internal static class UpgradeDropConfig
 
 	internal static bool IsAllowed(int index)
 	{
-		return index >= 0 && index < Upgrades.Count && Entries[Upgrades[index].Key].Value;
+		return index >= 0 && index < Upgrades.Count && Entries[Upgrades[index].Key].ActiveValue();
+	}
+
+	internal static bool IsSelected(int index)
+	{
+		return Entries[Upgrades[index].Key].Value;
 	}
 
 	internal static void SetAllowed(int index, bool allowed)
@@ -183,7 +223,6 @@ internal static class UpgradeDropConfig
 		if (index >= 0 && index < Upgrades.Count)
 		{
 			Entries[Upgrades[index].Key].Value = allowed;
-			((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 		}
 	}
 
@@ -195,17 +234,17 @@ internal static class UpgradeDropConfig
 		List<int> list = new List<int>();
 		for (int i = 0; i < Upgrades.Count; i++)
 		{
-			if (IsAllowed(i) && IsEligible(Upgrades[i], steamId))
+			if (IsAllowed(i) && IsEligible(Upgrades[i].Key, steamId))
 			{
 				list.Add(i);
 			}
 		}
 		if (list.Count == 0)
 		{
-			RepoGamblingConfigurePlugin.Logger.LogWarning((object)"All eligible upgrade drops disabled; falling back to eligible upgrades.");
+			RepoGamblingConfigurePlugin.Logger.LogWarning("All eligible upgrade drops disabled; falling back to eligible upgrades.");
 			for (int j = 0; j < Upgrades.Count; j++)
 			{
-				if (IsEligible(Upgrades[j], steamId))
+				if (IsEligible(Upgrades[j].Key, steamId))
 				{
 					list.Add(j);
 				}
@@ -214,44 +253,70 @@ internal static class UpgradeDropConfig
 		return list[Random.Range(0, list.Count)];
 	}
 
-	private static bool IsEligible(Upgrade upgrade, string steamId)
+	internal static bool IsEligible(string upgradeKey, string steamId)
 	{
-		//IL_0006: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0011: Expected O, but got Unknown
-		if ((Object)StatsManager.instance == (Object)null)
-		{
+		StatsManager stats = StatsManager.instance;
+		if (stats == null)
 			return true;
-		}
-		if (upgrade.Key == "MapPlayerCount" && removePlayerCountRepeat.Value && StatsManager.instance.playerUpgradeMapPlayerCount.TryGetValue(steamId, out var value) && value > 0)
+
+		return upgradeKey switch
 		{
-			return false;
-		}
-		int value2;
-		return upgrade.Key != "GrabRange" || !removeRangeAtTen.Value || !StatsManager.instance.playerUpgradeRange.TryGetValue(steamId, out value2) || value2 <= 9;
+			"MapPlayerCount" when RemovePlayerCountRepeat.ActiveValue() =>
+				stats.playerUpgradeMapPlayerCount.GetValueOrDefault(steamId) < 1,
+			"GrabRange" when RemoveRangeAtTen.ActiveValue() =>
+				stats.playerUpgradeRange.GetValueOrDefault(steamId) < 10,
+			_ => true
+		};
 	}
 
 	internal static void SetRemovePlayerCountRepeat(bool enabled)
 	{
 		removePlayerCountRepeat.Value = enabled;
-		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 	}
 
 	internal static void SetRemoveRangeAtTen(bool enabled)
 	{
 		removeRangeAtTen.Value = enabled;
-		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 	}
 
 	internal static void SetTrySpawnShopSecret(bool enabled)
 	{
 		trySpawnShopSecret.Value = enabled;
-		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
+	}
+
+	internal static void SetShopSecretSpawnChance(float chance)
+	{
+		shopSecretSpawnChance.Value = chance;
+	}
+
+	internal static void SetScaleWheelPrice(bool enabled)
+	{
+		scaleWheelPrice.Value = enabled;
+	}
+
+	internal static void SetWheelPriceMultiplier(int multiplier)
+	{
+		wheelPriceMultiplier.Value = multiplier;
+	}
+
+	internal static void SetIncludeMysteryDeath(bool enabled)
+	{
+		includeMysteryDeath.Value = enabled;
+	}
+
+	internal static void SetIncludeMysteryMonster(bool enabled)
+	{
+		includeMysteryMonster.Value = enabled;
+	}
+
+	internal static void SetUseFullMysteryShopPool(bool enabled)
+	{
+		useFullMysteryShopPool.Value = enabled;
 	}
 
 	internal static void SetExtendedLogging(bool enabled)
 	{
 		extendedLogging.Value = enabled;
-		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 	}
 
 	internal static void LogShopInfo(string message)
@@ -261,7 +326,7 @@ internal static class UpgradeDropConfig
 
 	internal static void LogDetailed(string message)
 	{
-		if (ExtendedLogging)
+		if (ExtendedLogging?.ActiveValue() == true)
 			RepoGamblingConfigurePlugin.Logger.LogInfo(message);
 	}
 
@@ -269,7 +334,7 @@ internal static class UpgradeDropConfig
 	{
 		if (index < 0 || index >= Upgrades.Count)
 		{
-			RepoGamblingConfigurePlugin.Logger.LogWarning((object)$"Invalid upgrade index: {index}");
+			RepoGamblingConfigurePlugin.Logger.LogWarning($"Invalid upgrade index: {index}");
 			return false;
 		}
 		Upgrades[index].Apply(steamId);

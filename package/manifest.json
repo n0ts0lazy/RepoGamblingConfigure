@@ -1,12 +1,12 @@
 {
   "name": "RepoGamblingConfigure",
-  "version_number": "0.2.0",
+  "version_number": "0.3.0",
   "website_url": "",
-  "description": "Quality-of-life upgrade pool and Shop secret extension for REPOGambling 1.7.1.",
+  "description": "Configurable wheel payouts, Mystery rewards, and extra Shop rooms for REPOGambling 1.8.0.",
   "dependencies": [
-    "DirtyGames-REPOGambling-1.7.1",
-    "Zehs-REPOLib-4.3.0",
-    "REPOModding-MenuLib-2.6.0",
-    "REPOModding-REPOConfig-1.2.7"
+    "DirtyGames-REPOGambling-1.8.0",
+    "Zehs-REPOLib-4.5.1",
+    "REPOModding-MenuLib-2.6.3",
+    "REPOModding-REPOConfig-1.3.0"
   ]
 }

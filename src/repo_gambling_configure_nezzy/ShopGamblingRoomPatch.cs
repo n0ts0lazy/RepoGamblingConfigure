@@ -1,12 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
+using BepInEx.Bootstrap;
 using HarmonyLib;
-using REPOGambling;
 using REPOLib.Modules;
 using UnityEngine;
-using Object = UnityEngine.Object;
-using Random = UnityEngine.Random;
 using GamblingPlugin = REPOGambling.REPOGambling;
 
 namespace repo_gambling_configure_nezzy;
@@ -14,43 +10,36 @@ namespace repo_gambling_configure_nezzy;
 [HarmonyPatch(typeof(LevelGenerator), "Start")]
 internal static class ShopGamblingRoomPatch
 {
-	[HarmonyPrefix]
-	[HarmonyPriority(0)]
-	private static void GuaranteeGamblingRoom()
-	{
-		//IL_001f: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002a: Expected O, but got Unknown
-		//IL_0094: Unknown result type (might be due to invalid IL or missing references)
-		//IL_009f: Expected O, but got Unknown
-		List<PrefabRef> original = ShopDeadEndCapturePatch.OriginalDeadEnds;
-		if (original == null || (Object)RunManager.instance == (Object)null || RunManager.instance.levelCurrent.NarrativeName != "Service Station")
-		{
-			return;
-		}
-		List<PrefabRef> modulesDeadEnd = RunManager.instance.levelCurrent.ModulesDeadEnd1;
-		PrefabRef val = ((IEnumerable<PrefabRef>)modulesDeadEnd).FirstOrDefault((Func<PrefabRef, bool>)((PrefabRef prefab) => !original.Any((PrefabRef originalPrefab) => ((PrefabRef<GameObject>)(object)originalPrefab).ResourcePath == ((PrefabRef<GameObject>)(object)prefab).ResourcePath)));
-		string text = "REPOGambling default selection";
-		if (val == null)
-		{
-			GamblingPlugin val2 = Object.FindObjectOfType<GamblingPlugin>();
-			if ((Object)val2 == (Object)null)
-			{
-				RepoGamblingConfigurePlugin.Logger.LogWarning((object)"Guaranteed Gambling room skipped: REPOGambling was unavailable.");
-				return;
-			}
-			List<GameObject> list = val2.LoadModulePrefabsFromBundle();
-			if (list.Count == 0)
-			{
-				RepoGamblingConfigurePlugin.Logger.LogWarning((object)"Guaranteed Gambling room skipped: no Gambling room prefab was available.");
-				return;
-			}
-			GameObject val3 = list[Random.Range(0, list.Count)];
-			val = NetworkPrefabs.RegisterNetworkPrefab("Level/Shop/Modules/" + ((Object)val3).name, val3);
-			text = "guarantee fallback";
-		}
-		modulesDeadEnd.Clear();
-		modulesDeadEnd.Add(val);
-		ShopDeadEndCapturePatch.GamblingRoom = val;
-		UpgradeDropConfig.LogShopInfo("Guaranteed Gambling room selected via " + text + ": " + ((PrefabRef<GameObject>)(object)val).ResourcePath);
-	}
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.Last)]
+    private static void GuaranteeGamblingRoom()
+    {
+        if (ShopDeadEndCapturePatch.OriginalDeadEnds == null)
+            return;
+
+        var deadEnds = RunManager.instance.levelCurrent.ModulesDeadEnd1;
+        PrefabRef room = deadEnds.FirstOrDefault(ShopDeadEndCapturePatch.IsGamblingRoom);
+        if (room == null)
+        {
+            var gambling = (GamblingPlugin)Chainloader.PluginInfos["DirtyGames.REPOGambling"].Instance;
+            var prefabs = gambling.LoadModulePrefabsFromBundle();
+            if (prefabs == null || prefabs.Count == 0)
+            {
+                RepoGamblingConfigurePlugin.Logger.LogWarning("Guaranteed Gambling room skipped: no Gambling room prefab was available.");
+                return;
+            }
+
+            GameObject prefab = prefabs[Random.Range(0, prefabs.Count)];
+            string path = "Level/Shop/Modules/" + prefab.name;
+            room = NetworkPrefabs.GetNetworkPrefabRef(path) ?? NetworkPrefabs.RegisterNetworkPrefab(path, prefab);
+        }
+
+        if (room == null)
+            return;
+
+        deadEnds.Clear();
+        deadEnds.Add(room);
+        ShopDeadEndCapturePatch.GamblingRoom = room;
+        UpgradeDropConfig.LogShopInfo("Guaranteed Gambling room selected: " + room.ResourcePath);
+    }
 }

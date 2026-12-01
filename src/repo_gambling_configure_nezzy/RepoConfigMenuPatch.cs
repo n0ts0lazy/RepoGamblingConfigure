@@ -5,14 +5,13 @@ using HarmonyLib;
 using MenuLib;
 using MenuLib.MonoBehaviors;
 using UnityEngine;
-using ScrollViewBuilderDelegate = MenuLib.MonoBehaviors.REPOPopupPage.ScrollViewBuilderDelegate;
 
 namespace repo_gambling_configure_nezzy;
 
 [HarmonyPatch]
 internal static class RepoConfigMenuPatch
 {
-	private static MethodBase? TargetMethod()
+	private static MethodBase TargetMethod()
 	{
 		return AccessTools.Method("REPOConfig.ConfigMenu:CreateModEntries", new Type[2]
 		{
@@ -23,23 +22,29 @@ internal static class RepoConfigMenuPatch
 
 	private static bool Prefix(REPOPopupPage modPage, ConfigEntryBase[] configEntryBases)
 	{
-		bool flag = false;
-		foreach (ConfigEntryBase val in configEntryBases)
-		{
-			if (val.Definition.Section == "QOL" && val.Definition.Key == "Remove Player Count Repeat")
-			{
-				flag = true;
-				break;
-			}
-		}
-		if (!flag)
-		{
+		if (!Array.Exists(configEntryBases, entry => entry.Definition.Section == "QOL" &&
+			entry.Definition.Key == "Remove Player Count Repeat"))
 			return true;
-		}
+
 		AddHeader(modPage, "QOL");
-		AddToggle(modPage, "Remove Player\nCount Repeat", UpgradeDropConfig.SetRemovePlayerCountRepeat, UpgradeDropConfig.RemovePlayerCountRepeat);
-		AddToggle(modPage, "Replace Range At\nMax Range Upgrade", UpgradeDropConfig.SetRemoveRangeAtTen, UpgradeDropConfig.RemoveRangeAtTen);
-		AddToggle(modPage, "Try To Spawn Shop\nSecret (Host Controlled)", UpgradeDropConfig.SetTrySpawnShopSecret, UpgradeDropConfig.TrySpawnShopSecret);
+		AddToggle(modPage, "Remove Player\nCount Repeat", UpgradeDropConfig.SetRemovePlayerCountRepeat, UpgradeDropConfig.RemovePlayerCountRepeat.Value);
+		AddToggle(modPage, "Replace Range At\nMax Range Upgrade", UpgradeDropConfig.SetRemoveRangeAtTen, UpgradeDropConfig.RemoveRangeAtTen.Value);
+		AddToggle(modPage, "Try To Spawn Shop\nSecret (Host Controlled)", UpgradeDropConfig.SetTrySpawnShopSecret, UpgradeDropConfig.TrySpawnShopSecret.Value);
+		AddToggle(modPage, "Include Death in\nMystery Prize", UpgradeDropConfig.SetIncludeMysteryDeath, UpgradeDropConfig.IncludeMysteryDeath.Value);
+		AddToggle(modPage, "Include Random Monster\nin Mystery Prize", UpgradeDropConfig.SetIncludeMysteryMonster, UpgradeDropConfig.IncludeMysteryMonster.Value);
+		AddToggle(modPage, "Use Full Mystery Shop Pool\n(Host Controlled)", UpgradeDropConfig.SetUseFullMysteryShopPool, UpgradeDropConfig.UseFullMysteryShopPool.Value);
+		AddToggle(modPage, "Use Custom Monster Lines\n(Edit text in config)", MonsterVoiceConfig.SetUseCustomLines, MonsterVoiceConfig.UseCustomLines.Value);
+		AddToggle(modPage, "Scale Wheel Price & Payouts\n(Host Controlled)", UpgradeDropConfig.SetScaleWheelPrice, UpgradeDropConfig.ScaleWheelPrice.Value);
+		modPage.AddElementToScrollView(parent => MenuAPI.CreateREPOSlider(
+			"Wheel Price & Payout Multiplier",
+			"Host controlled. Scales spin cost, cash prizes, and the extra Lose penalty.",
+			UpgradeDropConfig.SetWheelPriceMultiplier,
+			parent, min: 1, max: 30, defaultValue: UpgradeDropConfig.WheelPriceMultiplier.Value, prefix: "×").rectTransform, 0f, 2f);
+		modPage.AddElementToScrollView(parent => MenuAPI.CreateREPOSlider(
+			"Shop Secret Spawn Chance",
+			"Host controlled. Chance to add a second dead end.",
+			UpgradeDropConfig.SetShopSecretSpawnChance,
+			parent, min: 0f, max: 1f, precision: 2, defaultValue: UpgradeDropConfig.ShopSecretSpawnChance.Value).rectTransform, 0f, 2f);
 		AddSectionSpacer(modPage);
 		AddUpgrades(modPage, "Yellow Upgrade");
 		AddUpgrades(modPage, "Orange Upgrade");
@@ -47,8 +52,14 @@ internal static class RepoConfigMenuPatch
 		AddUpgrades(modPage, "Green Upgrade");
 		AddUpgrades(modPage, "Death");
 		AddUpgrades(modPage, "Custom");
+		AddHeader(modPage, "Mystery Shop Item Reward");
+		foreach (ConfigEntry<bool> setting in MysteryShopRewardConfig.GroupSettings)
+		{
+			AddToggle(modPage, setting.Definition.Key, enabled => setting.Value = enabled, setting.Value);
+		}
+		AddSectionSpacer(modPage);
 		AddHeader(modPage, "Developer");
-		AddToggle(modPage, "Extended Logging", UpgradeDropConfig.SetExtendedLogging, UpgradeDropConfig.ExtendedLogging);
+		AddToggle(modPage, "Extended Logging", UpgradeDropConfig.SetExtendedLogging, UpgradeDropConfig.ExtendedLogging.Value);
 		UpgradeDropConfig.LogDetailed("Configure menu section spacing applied (30 px).");
 		return false;
 	}
@@ -60,9 +71,8 @@ internal static class RepoConfigMenuPatch
 
 	private static void AddHeader(REPOPopupPage page, string text)
 	{
-		//IL_0016: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002a: Expected O, but got Unknown
-		page.AddElementToScrollView((ScrollViewBuilderDelegate)((Transform parent) => (RectTransform)((Component)MenuAPI.CreateREPOLabel(text, parent, default(Vector2))).transform), 0f, 4f);
+		page.AddElementToScrollView(parent =>
+			(RectTransform)MenuAPI.CreateREPOLabel(text, parent).transform, 0f, 4f);
 	}
 
 	private static void AddUpgrades(REPOPopupPage page, string section)
@@ -77,7 +87,7 @@ internal static class RepoConfigMenuPatch
 				AddToggle(page, upgrade.Label, delegate(bool enabled)
 				{
 					UpgradeDropConfig.SetAllowed(index, enabled);
-				}, UpgradeDropConfig.IsAllowed(index));
+				}, UpgradeDropConfig.IsSelected(index));
 			}
 		}
 		AddSectionSpacer(page);
@@ -85,18 +95,7 @@ internal static class RepoConfigMenuPatch
 
 	private static void AddToggle(REPOPopupPage page, string text, Action<bool> onToggle, bool value)
 	{
-		//IL_0024: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0038: Expected O, but got Unknown
-		page.AddElementToScrollView((ScrollViewBuilderDelegate)delegate(Transform parent)
-		{
-			//IL_0016: Unknown result type (might be due to invalid IL or missing references)
-			//IL_001c: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0032: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0038: Expected O, but got Unknown
-			string text2 = text;
-			Action<bool> action = onToggle;
-			bool flag = value;
-			return (RectTransform)((Component)MenuAPI.CreateREPOToggle(text2, action, parent, default(Vector2), "ON", "OFF", flag)).transform;
-		}, 0f, 2f);
+		page.AddElementToScrollView(parent =>
+			(RectTransform)MenuAPI.CreateREPOToggle(text, onToggle, parent, default, "ON", "OFF", value).transform, 0f, 2f);
 	}
 }

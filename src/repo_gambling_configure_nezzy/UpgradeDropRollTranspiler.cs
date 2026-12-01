@@ -16,7 +16,6 @@ internal static class UpgradeDropRollTranspiler
 
 	private static int announcementCount;
 
-	private static int wheelDeathCount;
 
 	private static readonly MethodInfo RandomRangeInt = AccessTools.Method(typeof(UnityEngine.Random), "Range", new Type[2]
 	{
@@ -38,9 +37,7 @@ internal static class UpgradeDropRollTranspiler
 		typeof(PlayerAvatar)
 	});
 
-	private static readonly MethodInfo WheelSelfDestruction = AccessTools.Method(typeof(EnvironmentPlacementPatch), "WheelSelfDestruction", new Type[1] { typeof(PlayerAvatar) });
 
-	private static readonly MethodInfo CompatibleWheelDeath = AccessTools.Method(typeof(WheelDeathPatch), "AnnounceAndKill", new Type[1] { typeof(PlayerAvatar) });
 
 	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 	{
@@ -59,7 +56,6 @@ internal static class UpgradeDropRollTranspiler
 			}
 		}
 		int num2 = 0;
-		int num3 = 0;
 		foreach (CodeInstruction item in list)
 		{
 			if (item.Calls(UpgradeAnnounce))
@@ -68,28 +64,20 @@ internal static class UpgradeDropRollTranspiler
 				item.operand = CompatibleAnnounce;
 				num2++;
 			}
-			else if (item.Calls(WheelSelfDestruction))
-			{
-				item.opcode = OpCodes.Call;
-				item.operand = CompatibleWheelDeath;
-				num3++;
-			}
 		}
-		if (num != 2 || num2 != 2 || num3 != 2)
+		if (num != 2 || num2 != 2)
 		{
-			throw new InvalidOperationException($"Unsupported REPOGambling 1.7.1 wheel IL: {num} upgrade rolls, {num2} announcement calls, {num3} wheel death calls.");
+			throw new InvalidOperationException($"Unsupported REPOGambling 1.8.0 wheel IL: {num} upgrade rolls, {num2} announcement calls.");
 		}
 		upgradeRollCount = num;
 		announcementCount = num2;
-		wheelDeathCount = num3;
 		return list;
 	}
 
 	internal static void LogPatchCounts()
 	{
 		UpgradeDropConfig.LogDetailed($"Patched {upgradeRollCount} REPOGambling upgrade roll(s).");
-		UpgradeDropConfig.LogDetailed($"Replaced {announcementCount} obsolete upgrade announcement call(s).");
-		UpgradeDropConfig.LogDetailed($"Replaced {wheelDeathCount} wheel death call(s).");
+		UpgradeDropConfig.LogDetailed($"Routed {announcementCount} upgrade announcement call(s) through the extended pool.");
 	}
 
 	private static void Postfix(PrizeEntry prize)

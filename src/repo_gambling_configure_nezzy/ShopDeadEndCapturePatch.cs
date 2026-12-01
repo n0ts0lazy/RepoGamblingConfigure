@@ -1,27 +1,42 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
-using UnityEngine;
 
 namespace repo_gambling_configure_nezzy;
 
 [HarmonyPatch(typeof(LevelGenerator), "Start")]
 internal static class ShopDeadEndCapturePatch
 {
-	internal static List<PrefabRef>? OriginalDeadEnds;
+    private static readonly Dictionary<Level, List<PrefabRef>> OriginalPools = new();
 
-	internal static PrefabRef? GamblingRoom;
+    internal static List<PrefabRef> OriginalDeadEnds { get; private set; }
+    internal static PrefabRef GamblingRoom { get; set; }
 
-	[HarmonyPrefix]
-	[HarmonyPriority(800)]
-	private static void CaptureOriginalDeadEnds()
-	{
-		//IL_0012: Unknown result type (might be due to invalid IL or missing references)
-		//IL_001d: Expected O, but got Unknown
-		OriginalDeadEnds = null;
-		GamblingRoom = null;
-		if ((Object)RunManager.instance != (Object)null && RunManager.instance.levelCurrent.NarrativeName == "Service Station")
-		{
-			OriginalDeadEnds = new List<PrefabRef>(RunManager.instance.levelCurrent.ModulesDeadEnd1);
-		}
-	}
+    internal static bool IsGamblingRoom(PrefabRef prefab)
+    {
+        string path = prefab?.ResourcePath;
+        return path != null && (path.EndsWith(" - Gambling Room", StringComparison.OrdinalIgnoreCase) ||
+                                path.EndsWith(" - Solo Wheel", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.First)]
+    private static void CaptureOriginalDeadEnds()
+    {
+        OriginalDeadEnds = null;
+        GamblingRoom = null;
+        Level level = RunManager.instance?.levelCurrent;
+        if (level == null || level.NarrativeName != "Service Station")
+            return;
+
+        // REPOGambling replaces the level asset's list in place on each visit.
+        if (!OriginalPools.TryGetValue(level, out List<PrefabRef> pool))
+        {
+            pool = level.ModulesDeadEnd1.Where(prefab => prefab != null && !IsGamblingRoom(prefab)).ToList();
+            OriginalPools.Add(level, pool);
+        }
+
+        OriginalDeadEnds = pool;
+    }
 }

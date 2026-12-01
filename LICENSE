@@ -1,8 +1,8 @@
-This license covers the original configuration plug-in source. DirtyGames retains the rights to the upstream portions of SlotSpinPatch.cs and WheelDeathPatch.cs and to the underlying REPOGambling mod. See NOTICE.md. Dependencies and assets retain their respective terms.
+This license covers the original configuration plug-in source. DirtyGames owns the underlying REPOGambling mod. Dependencies and assets retain their respective terms.
 
 MIT License
 
-Copyright (c) 2026 nezzy (RepoGamblingConfigure 0.2.0)
+Copyright (c) 2026 nezzy (RepoGamblingConfigure 0.3.0)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction, including
