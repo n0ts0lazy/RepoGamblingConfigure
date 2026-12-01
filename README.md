@@ -1,14 +1,14 @@
-# RepoGamblingConfigure 0.1.0
+# RepoGamblingConfigure 0.2.0
 
 Quality-of-life upgrade pool and Shop secret extension for REPOGambling 1.7.1.
 
-Recovered source. ILSpy decompilation of the preserved published plug-in DLL. The installed DLL matches the Thunderstore assembly by SHA-256. The original authoring project is missing.
+Maintained source, including the historical slot and wheel-death compatibility adapters. The project owner confirmed their inclusion. The local ZIP matches the original Thunderstore download byte for byte. [Upstream attribution](NOTICE.md)
 
-[Install this version from Thunderstore](https://thunderstore.io/c/repo/p/nezzy/RepoGamblingConfigure/v/0.1.0/) Â· [GitHub Release](https://github.com/n0ts0lazy/RepoGamblingConfigure/releases/tag/v0.1.0) Â· [Original package guide](package/README.md)
+[Install this version from Thunderstore](https://thunderstore.io/c/repo/p/nezzy/RepoGamblingConfigure/v/0.2.0/) Â· [GitHub Release](https://github.com/n0ts0lazy/RepoGamblingConfigure/releases/tag/v0.2.0) Â· [Original package guide](package/README.md)
 
 ## Source and build
 
-The raw decompilation is in src/. The [editable reconstruction](editable/README.md) built with zero warnings and errors against the historical API. Its field-access changes and assembly metadata differences are documented there. The rebuilt DLL differs from the original.
+The full maintained project compiled with five warnings. Build src/RepoGamblingConfigure.csproj with dotnet build -c Release. Pass -p:GameManaged=path, -p:BepInExCore=path and -p:ProfilePlugins=path to the game Managed directory, BepInEx core, and a profile with the manifest-pinned upstream plug-ins. This version targets REPOGambling 1.7.1.
 
 [Provenance and checksums](PROVENANCE.md) Â· [MIT license for the original fix code](LICENSE)
 

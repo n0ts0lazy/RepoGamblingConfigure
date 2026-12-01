@@ -4,7 +4,7 @@ Quality-of-life extension for REPOGambling. It expands the wheel's upgrade pool 
 
 ## Compatibility
 
-- R.E.P.O. `0.4.4.3`
+- R.E.P.O. `0.5.0`
 - REPOGambling `1.7.1`
 
 ## Upgrade Pool
@@ -19,7 +19,7 @@ Quality-of-life extension for REPOGambling. It expands the wheel's upgrade pool 
 
 - Guarantees a REPOGambling room using the original mod's normal room selection.
 - The host can enable an attempt to place the normal Shop secret room when the tileset has another eligible dead-end position.
-- Includes optional extended Shop logging for room selection and secret-room placement.
+- Includes optional extended logging for room selection, secret-room placement, and compatibility diagnostics.
 
 ## Multiplayer
 
@@ -29,10 +29,10 @@ Install this patch on the host and every client. Keep upgrade-pool configuration
 
 This patch targets REPOGambling `1.7.1` only and contains no original REPOGambling assets or DLLs.
 
-AI-assisted development. Tested in R.E.P.O. `0.4.4.3`.
+AI-assisted development. Tested in R.E.P.O. `0.5.0` (Sunstone).
 
 ## Credits
 
 - REPOGambling by DirtyGames.
-- MenuLib and REPOConfig by nickklmao.
+- MenuLib and REPOConfig by REPOModding.
 - REPOLib by Zehs.

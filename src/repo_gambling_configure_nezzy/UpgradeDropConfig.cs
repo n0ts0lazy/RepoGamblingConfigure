@@ -4,6 +4,11 @@ using BepInEx;
 using BepInEx.Configuration;
 using REPOLib.Modules;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+using RegisteredUpgrades = REPOLib.Modules.Upgrades;
+using HarmonyLib;
+using System.Reflection;
 
 namespace repo_gambling_configure_nezzy;
 
@@ -81,6 +86,8 @@ internal static class UpgradeDropConfig
 	};
 
 	private static readonly Dictionary<string, ConfigEntry<bool>> Entries = new Dictionary<string, ConfigEntry<bool>>();
+	private static readonly FieldInfo SteamIdField = AccessTools.Field(typeof(PlayerAvatar), "steamID")
+		?? throw new MissingFieldException(typeof(PlayerAvatar).FullName, "steamID");
 
 	private static ConfigEntry<bool> removePlayerCountRepeat = null;
 
@@ -88,7 +95,7 @@ internal static class UpgradeDropConfig
 
 	private static ConfigEntry<bool> trySpawnShopSecret = null;
 
-	private static ConfigEntry<bool> extendedShopLogging = null;
+	private static ConfigEntry<bool> extendedLogging = null;
 
 	internal static bool RemovePlayerCountRepeat => removePlayerCountRepeat.Value;
 
@@ -96,7 +103,14 @@ internal static class UpgradeDropConfig
 
 	internal static bool TrySpawnShopSecret => trySpawnShopSecret.Value;
 
-	internal static bool ExtendedShopLogging => extendedShopLogging.Value;
+	internal static bool ExtendedLogging => extendedLogging?.Value ?? false;
+
+	internal static void BindLogging(ConfigFile config)
+	{
+		// Preserve the existing config key so an enabled setting survives the update.
+		extendedLogging = config.Bind<bool>("Developer", "Extended Shop Logging", false,
+			"Log detailed Configure patch, wheel, slot, font, and Shop events.");
+	}
 
 	internal static void Bind(ConfigFile config)
 	{
@@ -110,14 +124,14 @@ internal static class UpgradeDropConfig
 		ConfigDefinition val = new ConfigDefinition("QOL", "Remove Range At 10");
 		bool flag = true;
 		ConfigEntry<bool> val2 = default(ConfigEntry<bool>);
-		if (config.TryGetEntry<bool>(val, ref val2))
+		if (config.TryGetEntry<bool>(val, out val2))
 		{
 			flag = val2.Value;
 		}
 		config.Remove(val);
 		removeRangeAtTen = config.Bind<bool>("QOL", "Replace Range At Max Range Upgrade", flag, "Remove Grab Range when the player has more than 9 levels.");
 		trySpawnShopSecret = config.Bind<bool>("QOL", "Try To Spawn Shop Secret (Host Controlled)", true, "Try to add a second Shop dead-end for the original secret-room pool. The host controls this setting.");
-		foreach (PlayerUpgrade upgrade in Upgrades.PlayerUpgrades)
+		foreach (PlayerUpgrade upgrade in RegisteredUpgrades.PlayerUpgrades)
 		{
 			string key = "REPOLib." + upgrade.UpgradeId;
 			if (!Upgrades.Exists((Upgrade existing) => existing.Key == key))
@@ -139,14 +153,14 @@ internal static class UpgradeDropConfig
 				{
 					ConfigDefinition val3 = new ConfigDefinition("Upgrade Drops", upgrade2.Key);
 					bool flag2 = true;
-					if (config.TryGetEntry<bool>(val3, ref val4))
+					if (config.TryGetEntry<bool>(val3, out val4))
 					{
 						flag2 = val4.Value;
 					}
 					config.Remove(val3);
 					string text2 = upgrade2.Section.Replace(" Upgrade", string.Empty);
 					ConfigDefinition val5 = new ConfigDefinition(text2, upgrade2.Key);
-					if (config.TryGetEntry<bool>(val5, ref val6))
+					if (config.TryGetEntry<bool>(val5, out val6))
 					{
 						flag2 = val6.Value;
 					}
@@ -155,8 +169,8 @@ internal static class UpgradeDropConfig
 				}
 			}
 		}
-		extendedShopLogging = config.Bind<bool>("Developer", "Extended Shop Logging", false, "Log the selected Gambling room and Shop secret placement result.");
-		RepoGamblingConfigurePlugin.Logger.LogInfo((object)$"Configured {Upgrades.Count} upgrade drops ({Upgrades.Count - 12} REPOLib custom).");
+		BindLogging(config);
+		LogDetailed($"Configured {Upgrades.Count} upgrade drops ({Upgrades.Count - 12} REPOLib custom).");
 	}
 
 	internal static bool IsAllowed(int index)
@@ -175,10 +189,13 @@ internal static class UpgradeDropConfig
 
 	internal static int PickUpgradeIndex(PlayerAvatar avatar)
 	{
+		string steamId = SteamIdField.GetValue(avatar) as string;
+		if (string.IsNullOrEmpty(steamId))
+			throw new InvalidOperationException("PlayerAvatar steamID was unavailable.");
 		List<int> list = new List<int>();
 		for (int i = 0; i < Upgrades.Count; i++)
 		{
-			if (IsAllowed(i) && IsEligible(Upgrades[i], avatar.steamID))
+			if (IsAllowed(i) && IsEligible(Upgrades[i], steamId))
 			{
 				list.Add(i);
 			}
@@ -188,7 +205,7 @@ internal static class UpgradeDropConfig
 			RepoGamblingConfigurePlugin.Logger.LogWarning((object)"All eligible upgrade drops disabled; falling back to eligible upgrades.");
 			for (int j = 0; j < Upgrades.Count; j++)
 			{
-				if (IsEligible(Upgrades[j], avatar.steamID))
+				if (IsEligible(Upgrades[j], steamId))
 				{
 					list.Add(j);
 				}
@@ -231,18 +248,21 @@ internal static class UpgradeDropConfig
 		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 	}
 
-	internal static void SetExtendedShopLogging(bool enabled)
+	internal static void SetExtendedLogging(bool enabled)
 	{
-		extendedShopLogging.Value = enabled;
+		extendedLogging.Value = enabled;
 		((BaseUnityPlugin)RepoGamblingConfigurePlugin.Instance).Config.Save();
 	}
 
 	internal static void LogShopInfo(string message)
 	{
-		if (ExtendedShopLogging)
-		{
-			RepoGamblingConfigurePlugin.Logger.LogInfo((object)message);
-		}
+		LogDetailed(message);
+	}
+
+	internal static void LogDetailed(string message)
+	{
+		if (ExtendedLogging)
+			RepoGamblingConfigurePlugin.Logger.LogInfo(message);
 	}
 
 	internal static bool Apply(int index, string steamId)

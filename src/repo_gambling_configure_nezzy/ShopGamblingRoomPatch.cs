@@ -5,6 +5,9 @@ using HarmonyLib;
 using REPOGambling;
 using REPOLib.Modules;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+using GamblingPlugin = REPOGambling.REPOGambling;
 
 namespace repo_gambling_configure_nezzy;
 
@@ -29,7 +32,7 @@ internal static class ShopGamblingRoomPatch
 		string text = "REPOGambling default selection";
 		if (val == null)
 		{
-			REPOGambling val2 = Object.FindObjectOfType<REPOGambling>();
+			GamblingPlugin val2 = Object.FindObjectOfType<GamblingPlugin>();
 			if ((Object)val2 == (Object)null)
 			{
 				RepoGamblingConfigurePlugin.Logger.LogWarning((object)"Guaranteed Gambling room skipped: REPOGambling was unavailable.");

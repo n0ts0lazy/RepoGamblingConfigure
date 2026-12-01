@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
+using Tile = LevelGenerator.Tile;
+using Type = Module.Type;
 
 namespace repo_gambling_configure_nezzy;
 

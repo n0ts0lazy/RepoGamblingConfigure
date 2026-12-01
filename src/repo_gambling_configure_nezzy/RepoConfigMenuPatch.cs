@@ -5,6 +5,7 @@ using HarmonyLib;
 using MenuLib;
 using MenuLib.MonoBehaviors;
 using UnityEngine;
+using ScrollViewBuilderDelegate = MenuLib.MonoBehaviors.REPOPopupPage.ScrollViewBuilderDelegate;
 
 namespace repo_gambling_configure_nezzy;
 
@@ -39,6 +40,7 @@ internal static class RepoConfigMenuPatch
 		AddToggle(modPage, "Remove Player\nCount Repeat", UpgradeDropConfig.SetRemovePlayerCountRepeat, UpgradeDropConfig.RemovePlayerCountRepeat);
 		AddToggle(modPage, "Replace Range At\nMax Range Upgrade", UpgradeDropConfig.SetRemoveRangeAtTen, UpgradeDropConfig.RemoveRangeAtTen);
 		AddToggle(modPage, "Try To Spawn Shop\nSecret (Host Controlled)", UpgradeDropConfig.SetTrySpawnShopSecret, UpgradeDropConfig.TrySpawnShopSecret);
+		AddSectionSpacer(modPage);
 		AddUpgrades(modPage, "Yellow Upgrade");
 		AddUpgrades(modPage, "Orange Upgrade");
 		AddUpgrades(modPage, "Blue Upgrade");
@@ -46,8 +48,14 @@ internal static class RepoConfigMenuPatch
 		AddUpgrades(modPage, "Death");
 		AddUpgrades(modPage, "Custom");
 		AddHeader(modPage, "Developer");
-		AddToggle(modPage, "Extended Shop Logging", UpgradeDropConfig.SetExtendedShopLogging, UpgradeDropConfig.ExtendedShopLogging);
+		AddToggle(modPage, "Extended Logging", UpgradeDropConfig.SetExtendedLogging, UpgradeDropConfig.ExtendedLogging);
+		UpgradeDropConfig.LogDetailed("Configure menu section spacing applied (30 px).");
 		return false;
+	}
+
+	private static void AddSectionSpacer(REPOPopupPage page)
+	{
+		page.AddElementToScrollView(parent => MenuAPI.CreateREPOSpacer(parent, size: new Vector2(0f, 30f)).rectTransform);
 	}
 
 	private static void AddHeader(REPOPopupPage page, string text)
@@ -72,6 +80,7 @@ internal static class RepoConfigMenuPatch
 				}, UpgradeDropConfig.IsAllowed(index));
 			}
 		}
+		AddSectionSpacer(page);
 	}
 
 	private static void AddToggle(REPOPopupPage page, string text, Action<bool> onToggle, bool value)
