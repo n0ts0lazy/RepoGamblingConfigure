@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace repo_gambling_configure_nezzy;
 
-[BepInPlugin("nezzy.RepoGamblingConfigureRC", "REPO Gambling Configure", "0.3.0")]
-[BepInDependency("DirtyGames.REPOGambling", "1.8.0")]
+[BepInPlugin("nezzy.RepoGamblingConfigureRC", "REPO Gambling Configure", "0.3.1")]
+[BepInDependency("DirtyGames.REPOGambling", "1.8.2")]
 [BepInDependency("nickklmao.menulib")]
 [BepInDependency("nickklmao.repoconfig")]
 [BepInDependency("REPOLib")]
@@ -24,18 +24,29 @@ public class RepoGamblingConfigurePlugin : BaseUnityPlugin
 		Instance = this;
 		gameObject.transform.parent = null;
 		gameObject.hideFlags = HideFlags.HideAndDontSave;
-		new Harmony(Info.Metadata.GUID).PatchAll();
-		Logger.LogInfo($"{Info.Metadata.GUID} v{Info.Metadata.Version} loaded.");
 	}
 
 	private void Start()
 	{
-		UpgradeDropConfig.Bind(Config);
-		MonsterVoiceConfig.Bind(Config);
-		MysteryShopRewardConfig.Bind(Config);
-		LevelConfig.Initialize(Config);
-		var gambling = (REPOGambling.REPOGambling)Chainloader.PluginInfos["DirtyGames.REPOGambling"].Instance;
-		MysteryPrizePatch.RegisterOutcomes(gambling.prizeEntries);
-		UpgradeDropRollTranspiler.LogPatchCounts();
+		// Wait for other plugins to register upgrades before binding the pool.
+		var harmony = new Harmony(Info.Metadata.GUID);
+		try
+		{
+			UpgradeDropConfig.Bind(Config);
+			MonsterVoiceConfig.Bind(Config);
+			MysteryShopRewardConfig.Bind(Config);
+			LevelConfig.Initialize(Config);
+			var gambling = (REPOGambling.REPOGambling)Chainloader.PluginInfos["DirtyGames.REPOGambling"].Instance;
+			harmony.PatchAll(typeof(RepoGamblingConfigurePlugin).Assembly);
+			UpgradeDropRollTranspiler.LogPatchCounts();
+			MysteryPrizePatch.RegisterOutcomes(gambling.prizeEntries);
+		}
+		catch (System.Exception error)
+		{
+			Logger.LogError($"Configure startup failed. Removing Configure patches. {error}");
+			harmony.UnpatchSelf();
+			return;
+		}
+		Logger.LogInfo($"{Info.Metadata.GUID} v{Info.Metadata.Version} loaded.");
 	}
 }

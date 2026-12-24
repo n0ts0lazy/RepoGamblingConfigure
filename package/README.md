@@ -5,7 +5,7 @@ Quality-of-life extension for REPOGambling. It expands the wheel's upgrade pool 
 ## Compatibility
 
 - R.E.P.O. `0.5.2`
-- REPOGambling `1.8.0`
+- REPOGambling `1.8.2`
 
 ## Upgrade Pool
 
@@ -50,7 +50,7 @@ Install the same build of this patch on the host and every client. The host roll
 
 ## Notes
 
-This patch targets REPOGambling `1.8.0` only and contains no original REPOGambling assets or DLLs.
+This patch targets REPOGambling `1.8.2` only and contains no original REPOGambling assets or DLLs.
 
 AI-assisted development.
 

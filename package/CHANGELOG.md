@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- updated compatibility for **`REPOGambling v1.8.2`**
+- fixed startup launch error
+
 ## 0.3.0
 
 - Updated the dependency to **DirtyGames REPOGambling `1.8.0`**. If you're still using REPOGambling `1.7.1`, you can use Configure `0.2.0`.

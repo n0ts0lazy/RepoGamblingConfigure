@@ -42,7 +42,7 @@ internal static class UpgradeDropRollTranspiler
 	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 	{
 		List<CodeInstruction> list = instructions.ToList();
-		int num = 0;
+		int rolls = 0;
 		for (int i = 0; i <= list.Count - 3; i++)
 		{
 			if (list[i].LoadsConstant(0L) && list[i + 1].LoadsConstant(8L) && list[i + 2].Calls(RandomRangeInt))
@@ -52,25 +52,25 @@ internal static class UpgradeDropRollTranspiler
 				list[i + 1].operand = null;
 				list[i + 2].opcode = OpCodes.Call;
 				list[i + 2].operand = PickUpgradeIndex;
-				num++;
+				rolls++;
 			}
 		}
-		int num2 = 0;
+		int announcements = 0;
 		foreach (CodeInstruction item in list)
 		{
 			if (item.Calls(UpgradeAnnounce))
 			{
 				item.opcode = OpCodes.Call;
 				item.operand = CompatibleAnnounce;
-				num2++;
+				announcements++;
 			}
 		}
-		if (num != 2 || num2 != 2)
+		if (rolls != 1 || announcements != 1)
 		{
-			throw new InvalidOperationException($"Unsupported REPOGambling 1.8.0 wheel IL: {num} upgrade rolls, {num2} announcement calls.");
+			throw new InvalidOperationException($"Expected one upgrade roll and one announcement in REPOGambling 1.8.2 HandleWheelPrize. Found {rolls} upgrade rolls, {announcements} announcement calls.");
 		}
-		upgradeRollCount = num;
-		announcementCount = num2;
+		upgradeRollCount = rolls;
+		announcementCount = announcements;
 		return list;
 	}
 
